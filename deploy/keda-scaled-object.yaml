@@ -1,0 +1,23 @@
+# KEDA ScaledObject: scale the messaging worker based on Redis/BullMQ queue length.
+# Ensures up to 40+ pods when backlog is high; scale to zero when queue is empty (optional).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: messaging-worker
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: messaging-worker
+  minReplicaCount: 1
+  maxReplicaCount: 40
+  triggers:
+    - type: redis
+      metadata:
+        address: redis-master.default.svc.cluster.local:6379
+        listName: bull:campaigns:wait
+        listLength: "5"
+      authenticationRef:
+        name: keda-redis-secret
+  # Optional: use listLength from BullMQ "wait" list; adjust listName to match your queue key (e.g. bull:<queueName>:wait).
